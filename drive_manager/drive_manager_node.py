@@ -15,6 +15,13 @@ class DriveManager(Node):
     def __init__(self):
         super().__init__('drive_manager')
 
+        self.kmh = lambda x: x / 3.6
+        self.DEFAULT_SPEED = 0.7
+        self.ATTENTION_SPEED = self.DEFAULT_SPEED * 0.8
+
+        self.speed_limit = self.DEFAULT_SPEED
+        self.drive_limit = None
+
         # Set up QoS for label mapping (transient local)
         qos_transient = QoSProfile(depth=1)
         qos_transient.durability = QoSDurabilityPolicy.TRANSIENT_LOCAL
@@ -95,7 +102,7 @@ class DriveManager(Node):
         self.label2id = {lbl: idx for idx, lbl in self.id2label.items()}
         self.get_logger().info(f"Label mapping received: {self.id2label}")
 
-        self.setup_callbacks()
+        self.setup_detection_callback()
 
     def setup_detection_callback(self):
 
@@ -109,11 +116,35 @@ class DriveManager(Node):
 
 
     def detection_callback(self, msg: Detection2DArray):
-        detections = from_detection2d_array(msg)
+        detections, timestamp_unix = from_detection2d_array(msg)
+
         self.get_logger().info(f"Detections: {detections}")
+    
+        
+        self.drive_limit = self.speed_limit
+
+        for (cls_id, score, x, y, w, h) in detections:
+            lbl = self.id2label[cls_id]
+
+            # update speed limit
+            if lbl == 'speed_limit_5':
+                self.speed_limit = self.kmh(5)
+            elif lbl == 'end_speed_limit':
+                self.speed_limit = self.DEFAULT_SPEED
+            elif lbl == 'crosswalk_ahead':
+                self.speed_limit = self.ATTENTION_SPEED
+               
+            if lbl == 'no_entry':
+                self.drive_limit = 0.0
+
+
+
+
+
 
     def drive_callback(self, msg: AckermannDriveStamped):
         # Forward the message to /autonomous/ackermann_cmd
+        msg.drive.speed = min(msg.drive.speed, self.drive_limit)
         self.cmd_pub.publish(msg)
 
 

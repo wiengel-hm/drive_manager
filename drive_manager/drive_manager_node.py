@@ -15,12 +15,13 @@ class DriveManager(Node):
     def __init__(self):
         super().__init__('drive_manager')
 
-        self.kmh = lambda x: x / 3.6
-        self.DEFAULT_SPEED = 0.7
-        self.ATTENTION_SPEED = self.DEFAULT_SPEED * 0.8
+        # Speed configuration
+        self.KMH = lambda v: v / 3.6         # km/h → m/s
+        self.DEFAULT_SPEED = 0.8             # normal cruising speed
+        self.ATTENTION_SPEED = 0.6           # caution zones (e.g. crosswalk)
 
-        self.speed_limit = self.DEFAULT_SPEED
-        self.drive_limit = None
+        self.speed_limit = self.DEFAULT_SPEED  # latched regulatory limit
+        self.drive_limit = None                # reactive, temporary constraint
 
         # Set up QoS for label mapping (transient local)
         qos_transient = QoSProfile(depth=1)
@@ -129,7 +130,7 @@ class DriveManager(Node):
 
             # Regulatory signs: persist until overridden (e.g. speed limits, zones)
             if lbl == 'speed_limit_5':
-                self.speed_limit = self.kmh(5)
+                self.speed_limit = self.KMH(5)
             elif lbl == 'end_speed_limit':
                 self.speed_limit = self.DEFAULT_SPEED
             elif lbl == 'crosswalk_ahead':

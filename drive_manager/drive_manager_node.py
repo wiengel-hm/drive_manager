@@ -115,31 +115,29 @@ class DriveManager(Node):
         )
 
 
+    # def update_speed_limit(detections, regulatory_signs)
+    # def react_to_signals(detections, reactive_signals)
+
     def detection_callback(self, msg: Detection2DArray):
         detections, timestamp_unix = from_detection2d_array(msg)
 
-        self.get_logger().info(f"Detections: {detections}")
-    
-        
+        # Regulatory signs define persistent driving rules (latched state)
         self.drive_limit = self.speed_limit
 
-        for (cls_id, score, x, y, w, h) in detections:
+        for cls_id, score, x, y, w, h in detections:
             lbl = self.id2label[cls_id]
 
-            # update speed limit
+            # Regulatory signs: persist until overridden (e.g. speed limits, zones)
             if lbl == 'speed_limit_5':
                 self.speed_limit = self.kmh(5)
             elif lbl == 'end_speed_limit':
                 self.speed_limit = self.DEFAULT_SPEED
             elif lbl == 'crosswalk_ahead':
                 self.speed_limit = self.ATTENTION_SPEED
-               
+
+            # Reactive signals: apply immediate actions, valid only while visible
             if lbl == 'no_entry':
                 self.drive_limit = 0.0
-
-
-
-
 
 
     def drive_callback(self, msg: AckermannDriveStamped):

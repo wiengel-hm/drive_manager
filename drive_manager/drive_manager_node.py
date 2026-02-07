@@ -128,17 +128,15 @@ class DriveManager(Node):
         for cls_id, score, x, y, w, h in detections:
             lbl = self.id2label[cls_id]
 
-            # Regulatory signs: persist until overridden (e.g. speed limits, zones)
-            if lbl == 'speed_limit_5':
-                self.speed_limit = self.KMH(5)
-            elif lbl == 'end_speed_limit':
-                self.speed_limit = self.DEFAULT_SPEED
-            elif lbl == 'crosswalk_ahead':
-                self.speed_limit = self.ATTENTION_SPEED
+            # TODO: Handle regulatory signs (persistent rules, e.g. speed limits)
+            # Hint: update self.speed_limit based on the detected label
+            # Example labels: 'speed_limit_5', 'end_speed_limit', 'crosswalk_ahead'
+            pass
 
-            # Reactive signals: apply immediate actions, valid only while visible
-            if lbl == 'no_entry':
-                self.drive_limit = 0.0
+            # TODO: Handle reactive signals (immediate actions, only while visible)
+            # Hint: use self.drive_limit to enforce temporary constraints
+            # Example label: 'no_entry'
+            pass
 
 
     def drive_callback(self, msg: AckermannDriveStamped):

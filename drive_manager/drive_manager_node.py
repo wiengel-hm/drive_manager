@@ -21,7 +21,7 @@ class DriveManager(Node):
         self.ATTENTION_SPEED = 0.6           # caution zones (e.g. crosswalk)
 
         self.speed_limit = self.DEFAULT_SPEED  # latched regulatory limit
-        self.drive_limit = None                # reactive, temporary constraint
+        self.drive_limit = self.DEFAULT_SPEED  # reactive, temporary constraint
 
         # Set up QoS for label mapping (transient local)
         qos_transient = QoSProfile(depth=1)
@@ -143,6 +143,7 @@ class DriveManager(Node):
 
     def drive_callback(self, msg: AckermannDriveStamped):
         # Forward the message to /autonomous/ackermann_cmd
+        # Enforce reactive driving constraints before forwarding the command
         msg.drive.speed = min(msg.drive.speed, self.drive_limit)
         self.cmd_pub.publish(msg)
 
